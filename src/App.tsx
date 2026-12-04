@@ -356,6 +356,7 @@ function App() {
           {playlists.map((playlist) => {
             const expanded = expandedPlaylistId === playlist.id
             const activePlaylist = selectedPlaylist.id === playlist.id
+            const showCollapsedTrack = activePlaylist && !expanded && playedTrackIds.has(selectedMix.id)
             const offset = playlistOffsets.get(playlist.id) ?? 0
             const panelId = `${playlist.id}-tracks`
 
@@ -371,9 +372,16 @@ function App() {
                 >
                   <span className="playlist-copy">
                     <strong>{playlist.title}</strong>
-                    <small>{playlist.creator} · {playlist.tracks.length} tracks</small>
+                    {showCollapsedTrack ? (
+                      <small className="playlist-now-playing" data-playing={player.isPlaying ? "true" : undefined}>
+                        <span className="levels" aria-hidden="true"><i /><i /><i /></span>
+                        <span>{player.isPlaying ? "Playing" : "Paused"} · {selectedMix.title}</span>
+                      </small>
+                    ) : (
+                      <small>{playlist.creator} · {playlist.tracks.length} tracks</small>
+                    )}
                   </span>
-                  <ChevronDownIcon aria-hidden="true" />
+                  <ChevronDownIcon className="playlist-chevron" aria-hidden="true" />
                 </button>
 
                 {expanded && (
