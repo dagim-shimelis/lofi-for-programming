@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import {
   ChevronDownIcon,
   CircleHelpIcon,
@@ -19,6 +19,7 @@ import { GlassButton } from "@/components/glassyui/glass-button"
 import { GlassPanel } from "@/components/glassyui/glass-panel"
 import { GlassSlider } from "@/components/glassyui/glass-slider"
 import { PageLoader } from "@/components/page-loader"
+import { SongTimeline } from "@/components/song-timeline"
 import {
   Popover,
   PopoverContent,
@@ -82,6 +83,19 @@ function App() {
   const { iframeRef, player } = useSoundCloudPlayer(allTracks, playlists)
   const { openFeedback } = useUserJot()
   const [embedUrl] = useState(() => buildEmbedUrl(player.selectedMix?.url ?? allTracks[0].url))
+  const controlDockRef = useRef<HTMLDivElement>(null)
+  const [controlDockWidth, setControlDockWidth] = useState(0)
+
+  useEffect(() => {
+    const dock = controlDockRef.current
+    if (!dock) return
+
+    const measure = () => setControlDockWidth(dock.getBoundingClientRect().width)
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(dock)
+    return () => observer.disconnect()
+  }, [])
   const [expandedPlaylistId, setExpandedPlaylistId] = useState<string | null>(playlists[0].id)
   const [isFullscreen, setIsFullscreen] = useState(() => Boolean(document.fullscreenElement))
   const [favorites, setFavorites] = useState<string[]>(() => {
@@ -414,7 +428,9 @@ function App() {
         {player.hasError && <p className="player-error" role="alert">The signal faded. Choose another track or try again.</p>}
       </GlassPanel>
 
+      <div className="playback-docks">
       <GlassPanel
+        ref={controlDockRef}
         className="control-dock"
         variant="pill"
         preset="control"
@@ -502,6 +518,21 @@ function App() {
           </GlassButton>
         </div>
       </GlassPanel>
+      <GlassPanel
+        className="timeline-dock"
+        variant="pill"
+        preset="control"
+        thickness={1.1}
+        aria-label="Song timeline"
+        style={controlDockWidth ? { width: controlDockWidth * 2 } : undefined}
+      >
+        <SongTimeline
+          position={player.position}
+          duration={player.duration}
+          onSeek={player.seekTo}
+        />
+      </GlassPanel>
+      </div>
 
       <footer className="station-footer">
         <a href={selectedMix.url} target="_blank" rel="noreferrer">Listen on SoundCloud</a>
