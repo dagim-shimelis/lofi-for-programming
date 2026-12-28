@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from "node:http"
 
-import { loadJamendoTracks } from "../src/lib/jamendo-api"
+import { loadJamendoPlaylists } from "../src/lib/jamendo-api"
 
 export default async function handler(request: IncomingMessage, response: ServerResponse): Promise<void> {
   response.setHeader("Content-Type", "application/json; charset=utf-8")
@@ -16,8 +16,8 @@ export default async function handler(request: IncomingMessage, response: Server
   if (!clientId) return send(503, { error: "Music catalog unavailable" })
 
   try {
-    const tracks = await loadJamendoTracks(clientId)
-    send(200, { tracks })
+    const playlists = await loadJamendoPlaylists(clientId)
+    send(200, { playlists })
   } catch {
     send(502, { error: "Music catalog unavailable" })
   }

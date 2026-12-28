@@ -8,7 +8,7 @@ const track: JamendoTrack = {
   id: "jamendo-123", number: 1, title: "Quiet Keys", artist: "River Glass",
   url: "https://www.jamendo.com/track/123", artwork: "/assets/meadow-cover.webp",
   licenseUrl: "https://creativecommons.org/licenses/by-nc-nd/3.0/",
-  streamUrl: "https://prod-1.storage.jamendo.com/?trackid=123",
+  streamUrl: "https://prod-1.storage.jamendo.com/?trackid=123", durationSeconds: 150,
 }
 
 test("credits the playing artist and track with direct Jamendo and exact CC license links", () => {

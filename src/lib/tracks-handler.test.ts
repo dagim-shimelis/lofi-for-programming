@@ -37,11 +37,21 @@ test("serves only curated metadata even when the request contains arbitrary IDs"
   let upstreamUrl = ""
   globalThis.fetch = (async (input: RequestInfo | URL) => {
     upstreamUrl = String(input)
-    return Response.json({ headers: { status: "success" }, results: [] })
+    const ids = new URL(upstreamUrl).searchParams.getAll("id[]")
+    const results = ids.includes("2211573") ? [{
+      id: 2211573, name: "earlgrey", artist_name: "Lofi-fe", duration: 147,
+      shareurl: "https://www.jamendo.com/track/2211573",
+      image: "https://usercontent.jamendo.com/cover.jpg",
+      license_ccurl: "http://creativecommons.org/licenses/by-nc-nd/3.0/",
+      audio: "https://prod-1.storage.jamendo.com/?trackid=2211573",
+    }] : []
+    return Response.json({ headers: { status: "success" }, results })
   }) as typeof fetch
   const response = await request("/api/tracks?id[]=999&url=https://evil.example")
   expect(response.status).toBe(200)
-  expect(await response.json()).toEqual({ tracks: [] })
+  const body = await response.json()
+  expect(body.playlists).toHaveLength(9)
+  expect(body.playlists[0].tracks[0]).toMatchObject({ id: "jamendo-2211573", durationSeconds: 147 })
   expect(upstreamUrl).not.toContain("999")
   expect(upstreamUrl).not.toContain("evil.example")
 })

@@ -7,6 +7,15 @@ export type JamendoTrack = {
   artwork: string
   licenseUrl: string
   streamUrl: string
+  durationSeconds: number
+}
+
+export type JamendoPlaylist = {
+  id: string
+  title: string
+  creator: string
+  artwork: string
+  tracks: JamendoTrack[]
 }
 
 // Fixed, metadata-curated IDs. Each group was selected from Jamendo's

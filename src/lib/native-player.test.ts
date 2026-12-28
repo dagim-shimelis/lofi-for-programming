@@ -8,6 +8,7 @@ const tracks: JamendoTrack[] = [0, 1, 2].map((i) => ({
   artist: `Artist ${i + 1}`, url: `https://www.jamendo.com/track/${i + 1}`,
   artwork: "/assets/meadow-cover.webp", licenseUrl: "https://creativecommons.org/licenses/by/3.0/",
   streamUrl: `https://prod-1.storage.jamendo.com/?trackid=${i + 1}`,
+  durationSeconds: 180,
 }))
 
 class FakeAudio extends EventTarget {
