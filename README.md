@@ -1,22 +1,21 @@
 # Lofi for Programming
 
-A keyboard-first SoundCloud player for long programming sessions. It combines a painted meadow, a vintage CRT interface, glass controls, and a single-open playlist accordion containing 317 tracks across 11 collections.
+A keyboard-first lofi player for long programming sessions. It combines a painted meadow, a vintage CRT interface, glass controls, and nine distinct, mostly instrumental Jamendo mood playlists of about an hour each.
 
 **Live site:** [lofimusic.dagim.codes](https://lofimusic.dagim.codes/)
 
 ## Highlights
 
-- Official SoundCloud Widget API playback
-- Ten curated collections from distinct labels, artists, and underground beat communities
-- Radio Juicy opens first by default
-- Original-resolution artwork for the currently playing SoundCloud track
-- Play, pause, seek, volume, mute, shuffle, previous, and next controls
-- Automatic playback across collection boundaries
+- Native HTML audio playback; the next track can advance while the tab is hidden on supported browsers
+- Nine metadata-curated mood playlists; artwork, licenses, runtimes and streams resolve at runtime
+- Artist, track, Jamendo and exact Creative Commons license credits for the current track
+- Play, pause, seek, volume, mute, shuffle, repeat-playlist, previous, and next controls
+- Automatic playback into the next playlist, wrapping from the ninth to the first; repeat locks the current playlist
 - Shareable track URLs through hash routes
 - Favorites stored locally in the browser
 - Keyboard-first controls and visible focus states
 - Responsive layouts and reduced-motion support
-- No backend, account, application secret, or database required
+- A small Vercel metadata function keeps the Jamendo client ID server-side; no account or database required
 
 ## Keyboard controls
 
@@ -28,7 +27,8 @@ A keyboard-first SoundCloud player for long programming sessions. It combines a 
 | `Up Arrow` / `Down Arrow` | Adjust volume |
 | `N` / `P` | Next or previous track |
 | `M` | Mute or unmute |
-| `S` | Toggle shuffle |
+| `S` | Toggle shuffle within the current playlist |
+| `R` | Toggle repeat of the current playlist |
 | `F` | Toggle fullscreen |
 
 ## Technology
@@ -39,7 +39,7 @@ A keyboard-first SoundCloud player for long programming sessions. It combines a 
 - Tailwind CSS
 - Radix UI
 - Glassy UI
-- SoundCloud Widget API
+- Jamendo read-only tracks API and native HTMLAudioElement
 - Bun
 
 ## Local development
@@ -48,18 +48,16 @@ Install [Bun](https://bun.sh/) 1.2.14 or newer, then run:
 
 ```bash
 bun install --frozen-lockfile
-bun run dev
+cp .env.example .env.local
+# Set JAMENDO_CLIENT_ID in .env.local, then run the Vercel function locally:
+vercel dev
 ```
 
-The Vite development server prints the local URL.
+The Vercel CLI prints the local URL and serves both Vite and `/api/tracks`. You must sign in and link the project on first use (`vercel login`, `vercel link`). Running `bun run dev` alone serves the Vite UI but not the API function, so the playlists will show a retryable error. The client ID belongs in ignored `.env.local` and in Vercel's `JAMENDO_CLIENT_ID` environment variable; never use a `VITE_` prefix.
 
 ### PostHog analytics
 
-Copy the example environment file and add the project API key from your PostHog project settings:
-
-```bash
-cp .env.example .env.local
-```
+Optionally add the PostHog project API key from your PostHog project settings to `.env.local`:
 
 ```dotenv
 VITE_POSTHOG_KEY=phc_your_project_api_key
@@ -89,31 +87,29 @@ bun run preview
 
 ## Project structure
 
-- `src/App.tsx` — application shell, playlist accordion, controls, and artwork handling
-- `src/data/` — SoundCloud collection and track metadata
-- `src/hooks/` — SoundCloud Widget and CRT sound behavior
+- `src/App.tsx` — application shell, playback controls, and artwork handling
+- `src/components/playlist-accordion.tsx` — mood sections, track selection, counts and runtimes
+- `src/data/jamendo-catalog.ts` — fixed playlist order and stable track IDs
+- `api/tracks.ts` — server-side Jamendo metadata and license validation
+- `src/hooks/` — native player adapter and CRT sound behavior
 - `src/components/glassyui/` — Glassy UI-derived controls
 - `public/assets/` — project-specific meadow and television artwork
 
-## Adding or changing playlists
+## Curating the playlists
 
-Playlist metadata lives in `src/data/playlists.ts`. Keep each collection public and playable through SoundCloud’s official widget. Do not download or commit audio. Track artwork is requested from SoundCloud at runtime using the playing track’s original artwork URL.
+Nine ordered ID groups live in `src/data/jamendo-catalog.ts`: Soft Signals, Morning Light, Deep Focus, Rainy Window, Coffee Break, Golden Hour, Pixel Drift, Night Shift, and Slow Orbit. The 171 distinct IDs were selected using Jamendo's instrumental classification and metadata; at selection each group had about 56–61 minutes of licensed, streamable music. **This is metadata curation, not a human listening review:** audition each track for subjective fit before treating the moods as final. Availability and runtime can change, and the UI shows totals computed from the currently resolved tracks.
+
+The server resolves current metadata in bounded read-only batches, excludes invalid/unplayable tracks, and preserves order within each collection. Do not download, proxy, cache, or commit audio. Attribution links and artwork come from runtime metadata. Shuffle stays in the active collection. With repeat off, next/previous cross collection boundaries and wrap across the nine; with repeat on, they wrap within the current collection. Existing `#jamendo-…` hashes and favorites stay valid across collections. Old SoundCloud `#sc-…` links fall back to the first Jamendo track; old SoundCloud favorites remain stored but do not match this catalog.
 
 ## Deployment
 
-The project is a static Vite application. Build it with:
-
-```bash
-bun run build
-```
-
-Deploy the generated `dist/` directory to Vercel, Netlify, GitHub Pages, or another static host.
+The Vite frontend and `/api/tracks` serverless function deploy together on Vercel. Set `JAMENDO_CLIENT_ID` for Preview and Production in the Vercel project settings before deploying. Build with `bun run build`; a static-only host serving `dist/` without a compatible `/api/tracks` function cannot serve the playlist.
 
 ## Licensing and attribution
 
 The source code is available under the [MIT License](LICENSE).
 
-Glassy UI-derived source retains its upstream MIT notice in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). SoundCloud audio, artwork, names, and trademarks remain with their respective rights holders. The project is not affiliated with or endorsed by SoundCloud.
+Glassy UI-derived source retains its upstream MIT notice in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Jamendo tracks each carry their own Creative Commons license; see the playing track's live credit for the artist, track, Jamendo source and exact license. The project is not affiliated with or endorsed by Jamendo.
 
 The bundled meadow and television artwork was created by the project owner with ChatGPT assistance and is released under the project’s MIT License. See [ASSETS.md](ASSETS.md).
 

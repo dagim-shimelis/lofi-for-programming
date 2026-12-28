@@ -2,7 +2,7 @@
   "name": "lofi-for-programming",
   "private": true,
   "version": "0.1.0",
-  "description": "A keyboard-first SoundCloud lofi player for focused programming sessions.",
+  "description": "A keyboard-first Jamendo lofi player for focused programming sessions.",
   "license": "MIT",
   "author": "Dagim Shimelis",
   "repository": {
