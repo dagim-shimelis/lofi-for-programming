@@ -1,9 +1,11 @@
-import type { JamendoTrack } from "../data/jamendo-catalog"
+import type { JamendoPlaylist } from "../data/jamendo-catalog"
 
 export type AudioPort = Pick<HTMLAudioElement, "src" | "currentTime" | "duration" | "volume" | "muted" | "paused" | "ended" | "play" | "pause" | "load" | "addEventListener" | "removeEventListener">
 
 export type NativePlayerState = {
   selectedIndex: number
+  selectedPlaylistId: string | null
+  isRepeating: boolean
   isReady: boolean
   isPlaying: boolean
   hasPlayed: boolean
@@ -18,21 +20,32 @@ export type NativePlayerState = {
 }
 
 export const initialNativePlayerState: NativePlayerState = {
-  selectedIndex: 0, isReady: false, isPlaying: false, hasPlayed: false,
+  selectedIndex: 0, selectedPlaylistId: null, isRepeating: false,
+  isReady: false, isPlaying: false, hasPlayed: false,
   isChangingTrack: false, trackChangeToken: 0, duration: 0, position: 0,
   volume: 72, isMuted: false, isShuffling: false, hasError: false,
 }
 
 export function createNativePlayer(
   audio: AudioPort,
-  tracks: JamendoTrack[],
+  playlists: JamendoPlaylist[],
   initialId: string,
   onChange: (state: NativePlayerState) => void,
   random: () => number = Math.random,
 ) {
+  const tracks = playlists.flatMap((playlist) => playlist.tracks)
+  let offset = 0
+  const segments = playlists.flatMap((playlist) => {
+    const start = offset
+    offset += playlist.tracks.length
+    return playlist.tracks.length ? [{ id: playlist.id, start, end: offset }] : []
+  })
+  const segmentFor = (index: number) => segments.find((segment) => index >= segment.start && index < segment.end)
+  const initialIndex = Math.max(0, tracks.findIndex((track) => track.id === initialId))
   let state: NativePlayerState = {
     ...initialNativePlayerState,
-    selectedIndex: Math.max(0, tracks.findIndex((track) => track.id === initialId)),
+    selectedIndex: initialIndex,
+    selectedPlaylistId: segmentFor(initialIndex)?.id ?? null,
     isReady: tracks.length > 0,
   }
   let wantsPlayback = false
@@ -74,7 +87,8 @@ export function createNativePlayer(
     audio.src = tracks[safeIndex].streamUrl
     audio.load()
     update({
-      selectedIndex: safeIndex, isPlaying: false, isChangingTrack: autoplay,
+      selectedIndex: safeIndex, selectedPlaylistId: segmentFor(safeIndex)?.id ?? null,
+      isPlaying: false, isChangingTrack: autoplay,
       trackChangeToken: state.trackChangeToken + (changing && wasPlaying ? 1 : 0),
       duration: 0, position: 0, hasError: false,
     })
@@ -82,14 +96,28 @@ export function createNativePlayer(
   }
 
   const playNext = () => {
-    if (!tracks.length) return
-    if (state.isShuffling && tracks.length > 1) {
-      // Pick from all other tracks exactly once; never spin when random() repeats.
-      const offset = 1 + Math.min(tracks.length - 2, Math.floor(Math.max(0, random()) * (tracks.length - 1)))
-      playIndex(state.selectedIndex + offset)
-    } else playIndex(state.selectedIndex + 1)
+    const segment = segmentFor(state.selectedIndex)
+    if (!segment) return
+    const count = segment.end - segment.start
+    if (state.isShuffling) {
+      if (count === 1) return playIndex(state.selectedIndex)
+      // Choose among all other tracks in this collection, without retries.
+      const offset = 1 + Math.min(count - 2, Math.floor(Math.max(0, random()) * (count - 1)))
+      return playIndex(segment.start + (state.selectedIndex - segment.start + offset) % count)
+    }
+    if (state.selectedIndex + 1 < segment.end) return playIndex(state.selectedIndex + 1)
+    if (state.isRepeating) return playIndex(segment.start)
+    const next = segments[(segments.indexOf(segment) + 1) % segments.length]
+    playIndex(next.start)
   }
-  const playPrevious = () => playIndex(state.selectedIndex - 1)
+  const playPrevious = () => {
+    const segment = segmentFor(state.selectedIndex)
+    if (!segment) return
+    if (state.selectedIndex > segment.start) return playIndex(state.selectedIndex - 1)
+    if (state.isRepeating) return playIndex(segment.end - 1)
+    const previous = segments[(segments.indexOf(segment) - 1 + segments.length) % segments.length]
+    playIndex(previous.end - 1)
+  }
   const togglePlayback = async () => {
     if (!tracks.length) return
     if (wantsPlayback) {
@@ -127,6 +155,7 @@ export function createNativePlayer(
     }
   }
   const setIsShuffling = (isShuffling: boolean) => update({ isShuffling })
+  const setIsRepeating = (isRepeating: boolean) => update({ isRepeating })
 
   const listeners: Record<string, EventListener> = {
     playing: () => {
@@ -152,7 +181,7 @@ export function createNativePlayer(
   return {
     getState: () => state,
     playIndex, playNext, playPrevious, togglePlayback, seekTo, seekBy,
-    setVolume, toggleMute, setIsShuffling,
+    setVolume, toggleMute, setIsShuffling, setIsRepeating,
     destroy: () => {
       if (destroyed) return
       destroyed = true
