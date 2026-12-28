@@ -12,7 +12,7 @@ const originalIds = [
 
 test("provides nine named, populated mood collections with stable identities", () => {
   expect(JAMENDO_PLAYLISTS.map((playlist) => playlist.title)).toEqual([
-    "Lofi for Programming", "Morning Light", "Deep Focus", "Rainy Window",
+    "Soft Signals", "Morning Light", "Deep Focus", "Rainy Window",
     "Coffee Break", "Golden Hour", "Pixel Drift", "Night Shift", "Slow Orbit",
   ])
   expect(new Set(JAMENDO_PLAYLISTS.map((playlist) => playlist.id)).size).toBe(9)

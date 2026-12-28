@@ -24,7 +24,7 @@ export type JamendoPlaylist = {
 // or stream URLs are stored here. Runtime metadata is revalidated by the API.
 export const JAMENDO_PLAYLISTS = [
   {
-    id: "lofi-for-programming", title: "Lofi for Programming",
+    id: "lofi-for-programming", title: "Soft Signals",
     creator: "Independent artists on Jamendo", artwork: "/assets/meadow-cover.webp",
     trackIds: [
       "2211573", "2238548", "2288532", "2150923", "2243600", "2279232",
