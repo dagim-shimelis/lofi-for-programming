@@ -16,6 +16,7 @@ test("provides nine named, populated mood collections with stable identities", (
     "Coffee Break", "Golden Hour", "Pixel Drift", "Night Shift", "Slow Orbit",
   ])
   expect(new Set(JAMENDO_PLAYLISTS.map((playlist) => playlist.id)).size).toBe(9)
+  expect(JAMENDO_PLAYLISTS[0]?.creator).toBe("Mellow beats for a steady flow")
   expect(JAMENDO_PLAYLISTS.every((playlist) => playlist.trackIds.length > 0)).toBe(true)
 })
 

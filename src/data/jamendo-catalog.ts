@@ -25,7 +25,7 @@ export type JamendoPlaylist = {
 export const JAMENDO_PLAYLISTS = [
   {
     id: "lofi-for-programming", title: "Soft Signals",
-    creator: "Independent artists on Jamendo", artwork: "/assets/meadow-cover.webp",
+    creator: "Mellow beats for a steady flow", artwork: "/assets/meadow-cover.webp",
     trackIds: [
       "2201203", "2211573", "2238548", "2288532", "2150923", "2243600", "2279232",
       "2325073", "2262302", "2304350", "2312533", "2176800", "2300796",
