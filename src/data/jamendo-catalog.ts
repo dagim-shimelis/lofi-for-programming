@@ -114,7 +114,3 @@ export const JAMENDO_PLAYLISTS = [
 ] as const
 
 export const JAMENDO_TRACK_IDS = JAMENDO_PLAYLISTS.flatMap((playlist) => playlist.trackIds)
-
-// Temporary compatibility for the existing single-playlist App until its
-// accordion migrates to the grouped response.
-export const JAMENDO_PLAYLIST = JAMENDO_PLAYLISTS[0]

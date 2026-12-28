@@ -1,18 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import type { SetStateAction } from "react"
 
-import { JAMENDO_PLAYLIST } from "../data/jamendo-catalog"
-import type { JamendoPlaylist, JamendoTrack } from "../data/jamendo-catalog"
+import type { JamendoPlaylist } from "../data/jamendo-catalog"
 import { createNativePlayer, initialNativePlayerState } from "../lib/native-player"
 import type { NativePlayerState } from "../lib/native-player"
 
-export function useJamendoPlayer(input: JamendoPlaylist[] | JamendoTrack[]) {
-  // The flat input remains until App switches to the nested API in Task 4.
-  const playlists = useMemo<JamendoPlaylist[]>(() =>
-    input.length && "tracks" in input[0]
-      ? input as JamendoPlaylist[]
-      : [{ ...JAMENDO_PLAYLIST, tracks: input as JamendoTrack[] }],
-  [input])
+export function useJamendoPlayer(playlists: JamendoPlaylist[]) {
   const tracks = useMemo(() => playlists.flatMap((playlist) => playlist.tracks), [playlists])
   const audioRef = useRef<HTMLAudioElement>(null)
   const controllerRef = useRef<ReturnType<typeof createNativePlayer> | null>(null)

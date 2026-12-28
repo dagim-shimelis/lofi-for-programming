@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react"
 import {
-  ChevronDownIcon,
   CircleHelpIcon,
   ExpandIcon,
   HeartIcon,
@@ -8,6 +7,7 @@ import {
   MinimizeIcon,
   PauseIcon,
   PlayIcon,
+  Repeat2Icon,
   ShuffleIcon,
   SkipBackIcon,
   SkipForwardIcon,
@@ -21,6 +21,7 @@ import { JamendoAttribution } from "@/components/jamendo-attribution"
 import { GlassPanel } from "@/components/glassyui/glass-panel"
 import { GlassSlider } from "@/components/glassyui/glass-slider"
 import { PageLoader } from "@/components/page-loader"
+import { PlaylistAccordion } from "@/components/playlist-accordion"
 import { SongTimeline } from "@/components/song-timeline"
 import {
   Popover,
@@ -33,8 +34,8 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
-import { JAMENDO_PLAYLIST } from "@/data/jamendo-catalog"
-import type { JamendoTrack } from "@/data/jamendo-catalog"
+import { JAMENDO_PLAYLISTS } from "@/data/jamendo-catalog"
+import type { JamendoPlaylist } from "@/data/jamendo-catalog"
 import { useCrtPowerSound } from "@/hooks/use-crt-power-sound"
 import { useJamendoPlayer } from "@/hooks/use-jamendo-player"
 import { usePageLoader } from "@/hooks/use-page-loader"
@@ -64,18 +65,18 @@ const shortcuts = [
   ["N / P", "Next or previous track"],
   ["↑ / ↓", "Volume up or down"],
   ["M", "Mute"],
-  ["S", "Shuffle"],
+  ["S", "Shuffle within a playlist"],
+  ["R", "Repeat the current playlist"],
   ["F", "Fullscreen"],
 ] as const
 
 function App() {
   const { phase: loaderPhase, progress: loadProgress } = usePageLoader(INITIAL_PAGE_ASSETS)
-  const [tracks, setTracks] = useState<JamendoTrack[]>([])
+  const [playlists, setPlaylists] = useState<JamendoPlaylist[]>([])
   const [catalogStatus, setCatalogStatus] = useState<"loading" | "empty" | "error" | "ready">("loading")
   const [catalogRequest, setCatalogRequest] = useState(0)
-  const { audioRef, player } = useJamendoPlayer(tracks)
+  const { audioRef, player } = useJamendoPlayer(playlists)
   const { openFeedback } = useUserJot()
-  const playlists = [{ ...JAMENDO_PLAYLIST, tracks }]
 
   useEffect(() => {
     const controller = new AbortController()
@@ -83,13 +84,13 @@ function App() {
       .then(async (response) => {
         if (!response.ok) throw new Error("Catalog unavailable")
         const data: unknown = await response.json()
-        if (!data || typeof data !== "object" || !("tracks" in data) || !Array.isArray(data.tracks)) throw new Error("Invalid catalog")
-        return data.tracks as JamendoTrack[]
+        if (!data || typeof data !== "object" || !("playlists" in data) || !Array.isArray(data.playlists)) throw new Error("Invalid catalog")
+        return data.playlists as JamendoPlaylist[]
       })
       .then((result) => {
         if (controller.signal.aborted) return
-        setTracks(result)
-        setCatalogStatus(result.length ? "ready" : "empty")
+        setPlaylists(result)
+        setCatalogStatus(result.some((playlist) => playlist.tracks.length > 0) ? "ready" : "empty")
       })
       .catch(() => { if (!controller.signal.aborted) setCatalogStatus("error") })
     return () => controller.abort()
@@ -107,7 +108,10 @@ function App() {
     observer.observe(dock)
     return () => observer.disconnect()
   }, [])
-  const [expandedPlaylistId, setExpandedPlaylistId] = useState<string | null>(JAMENDO_PLAYLIST.id)
+  const [manualExpansion, setManualExpansion] = useState<{ activeId: string | null; expandedId: string | null } | null>(null)
+  const expandedPlaylistId = manualExpansion?.activeId === player.selectedPlaylistId
+    ? manualExpansion.expandedId
+    : (player.selectedPlaylistId ?? JAMENDO_PLAYLISTS[0].id)
   const [isFullscreen, setIsFullscreen] = useState(() => Boolean(document.fullscreenElement))
   const [favorites, setFavorites] = useState<string[]>(() => {
     try {
@@ -119,7 +123,7 @@ function App() {
   const [playedTrackIds, setPlayedTrackIds] = useState<Set<string>>(new Set())
 
   const selectedMix = player.selectedMix
-  const albumArtwork = selectedMix?.artwork || JAMENDO_PLAYLIST.artwork
+  const albumArtwork = selectedMix?.artwork || JAMENDO_PLAYLISTS[0].artwork
   const [visibleArtwork, setVisibleArtwork] = useState(albumArtwork)
   const isFavorite = selectedMix ? favorites.includes(selectedMix.id) : false
   const isTvPowered = player.isPlaying || player.isChangingTrack
@@ -254,6 +258,7 @@ function App() {
       }
       else if (key === "m") player.toggleMute()
       else if (key === "s") player.setIsShuffling((value) => !value)
+      else if (key === "r") player.setIsRepeating((value) => !value)
       else if (key === "f") {
         void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen())
       }
@@ -372,62 +377,22 @@ function App() {
         elevation="raised"
         thickness={1.2}
       >
-        <div className="playlist-accordion">
-          {playlists.map((playlist) => {
-            const expanded = expandedPlaylistId === playlist.id
-            const panelId = `${playlist.id}-tracks`
-
-            return (
-              <section className="playlist-group" key={playlist.id}>
-                <button
-                  className="playlist-trigger"
-                  type="button"
-                  aria-expanded={expanded}
-                  aria-controls={panelId}
-                  data-active="true"
-                  onClick={() => setExpandedPlaylistId((current) => current === playlist.id ? null : playlist.id)}
-                >
-                  <span className="playlist-copy">
-                    <strong>{playlist.title}</strong>
-                    <small>{playlist.creator} · {playlist.tracks.length} tracks</small>
-                  </span>
-                  <ChevronDownIcon aria-hidden="true" />
-                </button>
-
-                {expanded && (
-                  <ol className="tracks" id={panelId}>
-                    {playlist.tracks.map((mix, index) => {
-                      const globalIndex = index
-                      const active = globalIndex === player.selectedIndex
-                      return (
-                        <li key={mix.id}>
-                          <button
-                            className="track"
-                            type="button"
-                            aria-current={active ? "true" : undefined}
-                            data-playing={active && player.isPlaying ? "true" : undefined}
-                            data-has-played={active && playedTrackIds.has(mix.id) ? "true" : undefined}
-                            onClick={() => {
-                              primeCrtAudio()
-                              player.playIndex(globalIndex)
-                            }}
-                          >
-                            <span className="track-number" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
-                            <span className="track-current levels" aria-hidden="true"><i /><i /><i /></span>
-                            <span className="track-name">{mix.title}</span>
-                            <span className="track-favorite" aria-label={favorites.includes(mix.id) ? "Favorite" : undefined}>
-                              {favorites.includes(mix.id) ? "♥" : ""}
-                            </span>
-                          </button>
-                        </li>
-                      )
-                    })}
-                  </ol>
-                )}
-              </section>
-            )
+        <PlaylistAccordion
+          playlists={playlists}
+          selectedIndex={player.selectedIndex}
+          expandedPlaylistId={expandedPlaylistId}
+          isPlaying={player.isPlaying}
+          playedTrackIds={playedTrackIds}
+          favorites={favorites}
+          onExpand={(id) => setManualExpansion({
+            activeId: player.selectedPlaylistId,
+            expandedId: expandedPlaylistId === id ? null : id,
           })}
-        </div>
+          onPlay={(index) => {
+            primeCrtAudio()
+            player.playIndex(index)
+          }}
+        />
 
         <CatalogStatus status={catalogStatus} onRetry={() => {
           setCatalogStatus("loading")
@@ -487,6 +452,14 @@ function App() {
             className={cn(player.isShuffling && "is-active")}
             onClick={() => player.setIsShuffling((value) => !value)}
           ><ShuffleIcon /></GlassButton>
+          <GlassButton
+            variant="ghost"
+            size="sm"
+            aria-label={player.isRepeating ? "Turn playlist repeat off" : "Repeat current playlist"}
+            aria-pressed={player.isRepeating}
+            className={cn(player.isRepeating && "is-active")}
+            onClick={() => player.setIsRepeating((value) => !value)}
+          ><Repeat2Icon /></GlassButton>
           <GlassButton
             variant="ghost"
             size="sm"

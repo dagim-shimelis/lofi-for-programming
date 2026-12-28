@@ -1,16 +1,16 @@
 # Lofi for Programming
 
-A keyboard-first lofi player for long programming sessions. It combines a painted meadow, a vintage CRT interface, glass controls, and a small curated Jamendo playlist of mostly instrumental tracks.
+A keyboard-first lofi player for long programming sessions. It combines a painted meadow, a vintage CRT interface, glass controls, and nine distinct, mostly instrumental Jamendo mood playlists of about an hour each.
 
 **Live site:** [lofimusic.dagim.codes](https://lofimusic.dagim.codes/)
 
 ## Highlights
 
 - Native HTML audio playback; the next track can advance while the tab is hidden on supported browsers
-- One curated Jamendo playlist; metadata, artwork, licenses, and streams resolve at runtime
+- Nine metadata-curated mood playlists; artwork, licenses, runtimes and streams resolve at runtime
 - Artist, track, Jamendo and exact Creative Commons license credits for the current track
-- Play, pause, seek, volume, mute, shuffle, previous, and next controls
-- Automatic playback through the playlist
+- Play, pause, seek, volume, mute, shuffle, repeat-playlist, previous, and next controls
+- Automatic playback into the next playlist, wrapping from the ninth to the first; repeat locks the current playlist
 - Shareable track URLs through hash routes
 - Favorites stored locally in the browser
 - Keyboard-first controls and visible focus states
@@ -27,7 +27,8 @@ A keyboard-first lofi player for long programming sessions. It combines a painte
 | `Up Arrow` / `Down Arrow` | Adjust volume |
 | `N` / `P` | Next or previous track |
 | `M` | Mute or unmute |
-| `S` | Toggle shuffle |
+| `S` | Toggle shuffle within the current playlist |
+| `R` | Toggle repeat of the current playlist |
 | `F` | Toggle fullscreen |
 
 ## Technology
@@ -52,7 +53,7 @@ cp .env.example .env.local
 vercel dev
 ```
 
-The Vercel CLI prints the local URL and serves both Vite and `/api/tracks`. You must sign in and link the project on first use (`vercel login`, `vercel link`). Running `bun run dev` alone serves the Vite UI but not the API function, so the playlist will show a retryable error. The client ID belongs in ignored `.env.local` and in Vercel's `JAMENDO_CLIENT_ID` environment variable; never use a `VITE_` prefix.
+The Vercel CLI prints the local URL and serves both Vite and `/api/tracks`. You must sign in and link the project on first use (`vercel login`, `vercel link`). Running `bun run dev` alone serves the Vite UI but not the API function, so the playlists will show a retryable error. The client ID belongs in ignored `.env.local` and in Vercel's `JAMENDO_CLIENT_ID` environment variable; never use a `VITE_` prefix.
 
 ### PostHog analytics
 
@@ -86,16 +87,19 @@ bun run preview
 
 ## Project structure
 
-- `src/App.tsx` — application shell, playlist accordion, controls, and artwork handling
+- `src/App.tsx` — application shell, playback controls, and artwork handling
+- `src/components/playlist-accordion.tsx` — mood sections, track selection, counts and runtimes
 - `src/data/jamendo-catalog.ts` — fixed playlist order and stable track IDs
 - `api/tracks.ts` — server-side Jamendo metadata and license validation
 - `src/hooks/` — native player adapter and CRT sound behavior
 - `src/components/glassyui/` — Glassy UI-derived controls
 - `public/assets/` — project-specific meadow and television artwork
 
-## Curating the playlist
+## Curating the playlists
 
-Track IDs and playlist metadata live in `src/data/jamendo-catalog.ts`. Review each candidate for instrumental fit, availability and licensing before adding an ID. The server resolves the current Jamendo metadata, filters invalid/unplayable tracks, and returns ordered tracks. Do not download, proxy, cache, or commit audio. Attribution links and album artwork come from the runtime metadata. Old SoundCloud `#sc-…` links now fall back to the first Jamendo track; existing browser favorites for those IDs remain stored but do not match this catalog.
+Nine ordered ID groups live in `src/data/jamendo-catalog.ts`: Lofi for Programming, Morning Light, Deep Focus, Rainy Window, Coffee Break, Golden Hour, Pixel Drift, Night Shift, and Slow Orbit. The 171 distinct IDs were selected using Jamendo's instrumental classification and metadata; at selection each group had about 56–61 minutes of licensed, streamable music. **This is metadata curation, not a human listening review:** audition each track for subjective fit before treating the moods as final. Availability and runtime can change, and the UI shows totals computed from the currently resolved tracks.
+
+The server resolves current metadata in bounded read-only batches, excludes invalid/unplayable tracks, and preserves order within each collection. Do not download, proxy, cache, or commit audio. Attribution links and artwork come from runtime metadata. Shuffle stays in the active collection. With repeat off, next/previous cross collection boundaries and wrap across the nine; with repeat on, they wrap within the current collection. Existing `#jamendo-…` hashes and favorites stay valid across collections. Old SoundCloud `#sc-…` links fall back to the first Jamendo track; old SoundCloud favorites remain stored but do not match this catalog.
 
 ## Deployment
 
