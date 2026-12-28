@@ -19,8 +19,14 @@ test("provides nine named, populated mood collections with stable identities", (
   expect(JAMENDO_PLAYLISTS.every((playlist) => playlist.trackIds.length > 0)).toBe(true)
 })
 
-test("retains all existing Jamendo favorites and hashes in the first collection", () => {
-  expect(JAMENDO_PLAYLISTS[0]?.trackIds.slice(0, originalIds.length)).toEqual(originalIds)
+test("promotes Chill Lounge Lofi Beat to first without disturbing the other tracks", () => {
+  const ids = JAMENDO_PLAYLISTS[0]?.trackIds
+  expect(ids?.[0]).toBe("2201203")
+  expect(ids?.slice(1, originalIds.length + 1)).toEqual(originalIds)
+  expect(ids?.slice(originalIds.length + 1)).toEqual([
+    "2134592", "1593988", "1995456", "2251807", "2268530",
+    "2183641", "1723225", "1826187",
+  ])
 })
 
 test("uses each track once and exposes exactly the ordered allowlist", () => {
