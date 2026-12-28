@@ -10,9 +10,9 @@ Copyright (c) 2026 Glassy UI contributors
 
 The Glassy UI copyright and permission notice are retained under the terms of its MIT License.
 
-## SoundCloud
+## Jamendo and artists
 
-Playback uses the official [SoundCloud Widget API](https://developers.soundcloud.com/docs/api/html5-widget). Track metadata and artwork remain the property of their respective artists, labels, and rights holders. This project does not bundle or redistribute audio files and is not affiliated with or endorsed by SoundCloud.
+Playback uses a native HTML audio element and streams directly from Jamendo. The server-side [Jamendo tracks API](https://developer.jamendo.com/v3.0/tracks) resolves current metadata for a small fixed catalog. Each playing track has artist, track, provider and exact Creative Commons license links in the player. Individual licenses vary (including non-commercial and no-derivatives terms); the project's MIT license does not cover the music or artwork. No audio files are bundled, cached, proxied or redistributed by this project. This project is not affiliated with or endorsed by Jamendo.
 
 ## Other dependencies
 

@@ -15,7 +15,9 @@ import {
   VolumeXIcon,
 } from "lucide-react"
 
+import { CatalogStatus } from "@/components/catalog-status"
 import { GlassButton } from "@/components/glassyui/glass-button"
+import { JamendoAttribution } from "@/components/jamendo-attribution"
 import { GlassPanel } from "@/components/glassyui/glass-panel"
 import { GlassSlider } from "@/components/glassyui/glass-slider"
 import { PageLoader } from "@/components/page-loader"
@@ -31,10 +33,11 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
-import { playlists } from "@/data/playlists"
+import { JAMENDO_PLAYLIST } from "@/data/jamendo-catalog"
+import type { JamendoTrack } from "@/data/jamendo-catalog"
 import { useCrtPowerSound } from "@/hooks/use-crt-power-sound"
+import { useJamendoPlayer } from "@/hooks/use-jamendo-player"
 import { usePageLoader } from "@/hooks/use-page-loader"
-import { buildEmbedUrl, useSoundCloudPlayer } from "@/hooks/use-soundcloud-player"
 import { useUserJot } from "@/hooks/use-userjot"
 import { cn } from "@/lib/utils"
 
@@ -46,19 +49,6 @@ const INITIAL_PAGE_ASSETS = [
   "/assets/meadow-field.webp",
   "/assets/meadow-tv.png",
 ] as const
-const allTracks = playlists.flatMap((playlist) => playlist.tracks)
-const playlistOffsets = new Map(
-  playlists.map((playlist, index) => [
-    playlist.id,
-    playlists.slice(0, index).reduce((total, item) => total + item.tracks.length, 0),
-  ]),
-)
-
-function soundCloudArtwork(url: string, quality: "original" | "t500x500") {
-  if (!url.includes("sndcdn.com")) return url
-  return url.replace(/-(?:large|t500x500|original)(\.[a-z0-9]+)$/i, `-${quality}$1`)
-}
-
 function GitHubMark() {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
@@ -80,9 +70,30 @@ const shortcuts = [
 
 function App() {
   const { phase: loaderPhase, progress: loadProgress } = usePageLoader(INITIAL_PAGE_ASSETS)
-  const { iframeRef, player } = useSoundCloudPlayer(allTracks, playlists)
+  const [tracks, setTracks] = useState<JamendoTrack[]>([])
+  const [catalogStatus, setCatalogStatus] = useState<"loading" | "empty" | "error" | "ready">("loading")
+  const [catalogRequest, setCatalogRequest] = useState(0)
+  const { audioRef, player } = useJamendoPlayer(tracks)
   const { openFeedback } = useUserJot()
-  const [embedUrl] = useState(() => buildEmbedUrl(player.selectedMix?.url ?? allTracks[0].url))
+  const playlists = [{ ...JAMENDO_PLAYLIST, tracks }]
+
+  useEffect(() => {
+    const controller = new AbortController()
+    fetch("/api/tracks", { signal: controller.signal })
+      .then(async (response) => {
+        if (!response.ok) throw new Error("Catalog unavailable")
+        const data: unknown = await response.json()
+        if (!data || typeof data !== "object" || !("tracks" in data) || !Array.isArray(data.tracks)) throw new Error("Invalid catalog")
+        return data.tracks as JamendoTrack[]
+      })
+      .then((result) => {
+        if (controller.signal.aborted) return
+        setTracks(result)
+        setCatalogStatus(result.length ? "ready" : "empty")
+      })
+      .catch(() => { if (!controller.signal.aborted) setCatalogStatus("error") })
+    return () => controller.abort()
+  }, [catalogRequest])
   const controlDockRef = useRef<HTMLDivElement>(null)
   const [controlDockWidth, setControlDockWidth] = useState(0)
 
@@ -96,7 +107,7 @@ function App() {
     observer.observe(dock)
     return () => observer.disconnect()
   }, [])
-  const [expandedPlaylistId, setExpandedPlaylistId] = useState<string | null>(playlists[0].id)
+  const [expandedPlaylistId, setExpandedPlaylistId] = useState<string | null>(JAMENDO_PLAYLIST.id)
   const [isFullscreen, setIsFullscreen] = useState(() => Boolean(document.fullscreenElement))
   const [favorites, setFavorites] = useState<string[]>(() => {
     try {
@@ -107,15 +118,10 @@ function App() {
   })
   const [playedTrackIds, setPlayedTrackIds] = useState<Set<string>>(new Set())
 
-  const selectedMix = player.selectedMix ?? allTracks[0]
-  const selectedPlaylist = playlists.find((playlist) =>
-    playlist.tracks.some((track) => track.id === selectedMix.id),
-  ) ?? playlists[0]
-  const rawArtwork = selectedMix.artwork || selectedPlaylist.artwork || "/assets/meadow-cover.webp"
-  const albumArtwork = soundCloudArtwork(rawArtwork, "original")
-  const fallbackArtwork = soundCloudArtwork(rawArtwork, "t500x500")
+  const selectedMix = player.selectedMix
+  const albumArtwork = selectedMix?.artwork || JAMENDO_PLAYLIST.artwork
   const [visibleArtwork, setVisibleArtwork] = useState(albumArtwork)
-  const isFavorite = favorites.includes(selectedMix.id)
+  const isFavorite = selectedMix ? favorites.includes(selectedMix.id) : false
   const isTvPowered = player.isPlaying || player.isChangingTrack
   const { primeCrtAudio } = useCrtPowerSound(
     isTvPowered,
@@ -126,9 +132,9 @@ function App() {
 
   useEffect(() => {
     document.title = player.isPlaying
-      ? `Lofi Music - ${selectedMix.title}`
+      ? `Lofi Music - ${selectedMix?.title ?? ""}`
       : "Lofi Music"
-  }, [player.isPlaying, selectedMix.title])
+  }, [player.isPlaying, selectedMix?.title])
 
   useEffect(() => {
     // Remember which tracks have been played at least once so the music-bar
@@ -150,21 +156,20 @@ function App() {
   useEffect(() => {
     let cancelled = false
 
-    const loadArtwork = (source: string, fallback?: string) => {
+    const loadArtwork = (source: string) => {
       const image = new Image()
       image.onload = () => {
         if (!cancelled) setVisibleArtwork(source)
       }
       image.onerror = () => {
-        if (fallback && fallback !== source) loadArtwork(fallback)
-        else if (!cancelled) setVisibleArtwork("/assets/meadow-cover.webp")
+        if (!cancelled) setVisibleArtwork("/assets/meadow-cover.webp")
       }
       image.src = source
     }
 
-    loadArtwork(albumArtwork, fallbackArtwork)
+    loadArtwork(albumArtwork)
     return () => { cancelled = true }
-  }, [albumArtwork, fallbackArtwork])
+  }, [albumArtwork])
 
   useEffect(() => {
     localStorage.setItem("lofi-favorites", JSON.stringify(favorites))
@@ -259,6 +264,7 @@ function App() {
   }, [player, primeCrtAudio, isEditableFocus])
 
   const toggleFavorite = () => {
+    if (!selectedMix) return
     setFavorites((current) =>
       current.includes(selectedMix.id)
         ? current.filter((id) => id !== selectedMix.id)
@@ -281,7 +287,7 @@ function App() {
             <img
               className="album-art"
               src={visibleArtwork}
-              alt={`${selectedMix.title} album artwork`}
+              alt={`${selectedMix?.title ?? "Lofi"} album artwork`}
               onError={(event) => { event.currentTarget.src = "/assets/meadow-cover.webp" }}
             />
             {player.trackChangeToken > 0 && (
@@ -369,8 +375,6 @@ function App() {
         <div className="playlist-accordion">
           {playlists.map((playlist) => {
             const expanded = expandedPlaylistId === playlist.id
-            const activePlaylist = selectedPlaylist.id === playlist.id
-            const offset = playlistOffsets.get(playlist.id) ?? 0
             const panelId = `${playlist.id}-tracks`
 
             return (
@@ -380,7 +384,7 @@ function App() {
                   type="button"
                   aria-expanded={expanded}
                   aria-controls={panelId}
-                  data-active={activePlaylist ? "true" : undefined}
+                  data-active="true"
                   onClick={() => setExpandedPlaylistId((current) => current === playlist.id ? null : playlist.id)}
                 >
                   <span className="playlist-copy">
@@ -393,7 +397,7 @@ function App() {
                 {expanded && (
                   <ol className="tracks" id={panelId}>
                     {playlist.tracks.map((mix, index) => {
-                      const globalIndex = offset + index
+                      const globalIndex = index
                       const active = globalIndex === player.selectedIndex
                       return (
                         <li key={mix.id}>
@@ -425,6 +429,10 @@ function App() {
           })}
         </div>
 
+        <CatalogStatus status={catalogStatus} onRetry={() => {
+          setCatalogStatus("loading")
+          setCatalogRequest((request) => request + 1)
+        }} />
         {player.hasError && <p className="player-error" role="alert">The signal faded. Choose another track or try again.</p>}
       </GlassPanel>
 
@@ -442,6 +450,7 @@ function App() {
             variant="ghost"
             size="sm"
             aria-label="Previous track"
+            disabled={!player.isReady}
             onClick={() => {
               primeCrtAudio()
               player.playPrevious()
@@ -464,6 +473,7 @@ function App() {
             variant="ghost"
             size="sm"
             aria-label="Next track"
+            disabled={!player.isReady}
             onClick={() => {
               primeCrtAudio()
               player.playNext()
@@ -482,6 +492,7 @@ function App() {
             size="sm"
             aria-label={isFavorite ? "Remove from favorites" : "Add to favorites"}
             aria-pressed={isFavorite}
+            disabled={!player.isReady}
             className={cn(isFavorite && "is-active")}
             onClick={toggleFavorite}
           ><HeartIcon fill={isFavorite ? "currentColor" : "none"} /></GlassButton>
@@ -535,22 +546,11 @@ function App() {
       </div>
 
       <footer className="station-footer">
-        <a href={selectedMix.url} target="_blank" rel="noreferrer">Listen on SoundCloud</a>
+        {selectedMix && <JamendoAttribution track={selectedMix} />}
         <span className="creator-credit">Made with ❤️ by <a href="https://dagim.codes" target="_blank" rel="noreferrer">dagim.code</a></span>
       </footer>
 
-      <div className="embed-panel" aria-hidden="true">
-        <iframe
-          ref={iframeRef}
-          tabIndex={-1}
-          title={`${selectedMix.title} embedded player`}
-          width="500"
-          height="166"
-          scrolling="no"
-          allow="autoplay"
-          src={embedUrl}
-        />
-      </div>
+      <audio ref={audioRef} preload="metadata" hidden />
     </main>
   )
 }

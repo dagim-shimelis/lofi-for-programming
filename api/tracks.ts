@@ -1,15 +1,24 @@
+import type { IncomingMessage, ServerResponse } from "node:http"
+
 import { loadJamendoTracks } from "../src/lib/jamendo-api"
 
-export default async function handler(request: Request): Promise<Response> {
-  if (request.method !== "GET") return Response.json({ error: "Method not allowed" }, { status: 405 })
+export default async function handler(request: IncomingMessage, response: ServerResponse): Promise<void> {
+  response.setHeader("Content-Type", "application/json; charset=utf-8")
+  response.setHeader("Cache-Control", "no-store")
+  const send = (status: number, body: unknown) => {
+    response.statusCode = status
+    response.end(JSON.stringify(body))
+  }
+
+  if (request.method !== "GET") return send(405, { error: "Method not allowed" })
 
   const clientId = process.env.JAMENDO_CLIENT_ID
-  if (!clientId) return Response.json({ error: "Music catalog unavailable" }, { status: 503 })
+  if (!clientId) return send(503, { error: "Music catalog unavailable" })
 
   try {
     const tracks = await loadJamendoTracks(clientId)
-    return Response.json({ tracks }, { headers: { "Cache-Control": "no-store" } })
+    send(200, { tracks })
   } catch {
-    return Response.json({ error: "Music catalog unavailable" }, { status: 502 })
+    send(502, { error: "Music catalog unavailable" })
   }
 }

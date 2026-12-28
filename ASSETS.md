@@ -13,4 +13,4 @@ Covered files:
 - `public/assets/loader-tv.webp` (derived from the television artwork above)
 - `public/og-image.jpg` (composed from the project artwork above)
 
-SoundCloud audio and track artwork are not bundled with the project. They are loaded from SoundCloud at runtime and remain subject to the rights and terms of their respective artists, labels, curators, and SoundCloud.
+Jamendo audio and track artwork are not bundled with the project. They are streamed or loaded directly from Jamendo at runtime and remain subject to each artist's Creative Commons license; the playing track's artist, track and exact license are linked in the interface. No audio is downloaded, proxied or cached by the app.

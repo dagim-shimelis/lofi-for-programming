@@ -327,13 +327,14 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
 }
 .volume { width: 100%; --lg-accent: #235e61; --lg-track: rgb(94 137 126 / 32%); }
 .player-error { margin: 9px 3px 0; color: #8c3d38; font-size: 11px; }
+.catalog-status { display: flex; align-items: center; gap: 8px; padding: 10px; color: var(--ink); font-size: 12px; }
+.catalog-status button { border: 0; padding: 4px 0; color: inherit; background: transparent; cursor: pointer; font: inherit; font-weight: 700; text-decoration: underline; }
 
-.station-footer { position: absolute; z-index: 5; right: var(--page-edge); bottom: 22px; left: var(--page-edge); display: flex; justify-content: space-between; gap: 16px; color: #e8efd8; font-size: 10px; text-shadow: 0 1px 5px #183c3e; }
-.station-footer a { color: inherit; font-weight: 650; }
+.station-footer { position: absolute; z-index: 5; right: var(--page-edge); bottom: 8px; left: var(--page-edge); display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; color: #e8efd8; font-size: 11px; text-shadow: 0 1px 5px #183c3e; }
+.station-footer a { color: inherit; font-weight: 650; text-underline-offset: 3px; }
+.jamendo-credit { display: grid; gap: 2px; max-width: 270px; line-height: 1.4; }
 .creator-credit { display: inline-flex; align-items: center; gap: 3px; }
 .creator-credit a { text-underline-offset: 3px; }
-.embed-panel { position: fixed; left: -10000px; top: 0; width: 500px; height: 166px; overflow: hidden; opacity: 0; pointer-events: none; }
-.embed-panel iframe { border: 0; }
 
 @keyframes levels { from { transform: scaleY(.35); } to { transform: scaleY(1); } }
 @keyframes crt-picture-on {
@@ -432,7 +433,7 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
   .top-actions { top: 12px; right: 12px; }
 
   .playlist { position: relative; top: auto; right: auto; left: auto; width: min(100%, 520px); max-height: 650px; margin: 0 auto; padding: 16px 17px; transform: none; background: #e6f3edea; }
-  .station-footer { display: none; }
+  .station-footer { position: relative; right: auto; bottom: auto; left: auto; width: min(100%, 520px); margin: 18px auto 0; color: #e8efd8; font-size: 12px; }
   .playback-docks { bottom: 12px; }
 }
 
@@ -448,7 +449,7 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid 
   .controls .lg-button { width: 28px; height: 28px; }
   .controls .play-control { width: 35px; height: 35px; }
   .volume-popover { width: 138px; }
-  .station-footer { align-items: flex-start; flex-direction: column; gap: 5px; }
+  .station-footer { align-items: flex-start; flex-direction: column; gap: 10px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
