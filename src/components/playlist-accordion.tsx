@@ -42,6 +42,8 @@ export function PlaylistAccordion({
         const start = playlists.slice(0, playlistIndex).reduce((total, item) => total + item.tracks.length, 0)
         const expanded = expandedPlaylistId === playlist.id
         const activePlaylist = playlist.tracks.length > 0 && selectedIndex >= start && selectedIndex < start + playlist.tracks.length
+        const selectedTrack = activePlaylist ? playlist.tracks[selectedIndex - start] : undefined
+        const showCollapsedTrack = !expanded && selectedTrack && playedTrackIds.has(selectedTrack.id)
         const panelId = `${playlist.id}-tracks`
         return (
           <section className="playlist-group" key={playlist.id}>
@@ -55,9 +57,16 @@ export function PlaylistAccordion({
             >
               <span className="playlist-copy">
                 <strong>{playlist.title}</strong>
-                <small>{playlist.creator} · {playlist.tracks.length} {playlist.tracks.length === 1 ? "track" : "tracks"} · {formatPlaylistRuntime(playlist.tracks)}</small>
+                {showCollapsedTrack ? (
+                  <small className="playlist-now-playing" data-playing={isPlaying ? "true" : undefined}>
+                    <span className="levels" aria-hidden="true"><i /><i /><i /></span>
+                    <span>{isPlaying ? "Playing" : "Paused"} · {selectedTrack.title}</span>
+                  </small>
+                ) : (
+                  <small>{playlist.creator} · {playlist.tracks.length} {playlist.tracks.length === 1 ? "track" : "tracks"} · {formatPlaylistRuntime(playlist.tracks)}</small>
+                )}
               </span>
-              <ChevronDownIcon aria-hidden="true" />
+              <ChevronDownIcon className="playlist-chevron" aria-hidden="true" />
             </button>
             {expanded && (playlist.tracks.length ? (
               <ol className="tracks" id={panelId}>

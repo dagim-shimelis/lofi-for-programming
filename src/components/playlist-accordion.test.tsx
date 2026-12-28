@@ -35,6 +35,28 @@ test("shows nine separate moods with runtime and only the expanded collection's 
   expect(html).toContain("Favorite")
 })
 
+test("a collapsed active mood shows the previously played track and playback state", () => {
+  const html = renderToStaticMarkup(<PlaylistAccordion
+    playlists={playlists} selectedIndex={1} expandedPlaylistId="mood-0" isPlaying
+    playedTrackIds={new Set(["jamendo-2"])} favorites={[]}
+    onExpand={() => {}} onPlay={() => {}}
+  />)
+  expect(html).toContain("Playing · Moonlight")
+  expect(html).toContain('class="playlist-now-playing"')
+})
+
+test("a paused or not-yet-played track is labeled accurately when collapsed", () => {
+  const props = {
+    playlists, selectedIndex: 1, expandedPlaylistId: "mood-0", favorites: [],
+    onExpand: () => {}, onPlay: () => {},
+  }
+  const paused = renderToStaticMarkup(<PlaylistAccordion {...props} isPlaying={false} playedTrackIds={new Set(["jamendo-2"])} />)
+  const unplayed = renderToStaticMarkup(<PlaylistAccordion {...props} isPlaying={false} playedTrackIds={new Set()} />)
+  expect(paused).toContain("Paused · Moonlight")
+  expect(unplayed).not.toContain("Paused · Moonlight")
+  expect(unplayed).toContain("Independent artists")
+})
+
 test("an expanded empty mood says why it has no playable rows", () => {
   const html = renderToStaticMarkup(<PlaylistAccordion
     playlists={playlists} selectedIndex={0} expandedPlaylistId="mood-8" isPlaying={false}
